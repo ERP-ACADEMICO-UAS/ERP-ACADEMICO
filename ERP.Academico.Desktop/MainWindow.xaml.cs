@@ -1,23 +1,38 @@
-﻿using System.Text;
+﻿
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
-namespace ERP.Academico.Desktop;
-
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
-public partial class MainWindow : Window
+namespace ERP.Academico.Desktop
 {
-    public MainWindow()
+    public partial class MainWindow : Window
     {
-        InitializeComponent();
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void BtnInicio_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Panel principal");
+        }
+
+        private void BtnInventario_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Módulo de inventario");
+        }
+
+        private void BtnCompras_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Módulo de compras");
+        }
+
+        private void BtnVentas_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Módulo de ventas");
+        }
+
+        private void BtnReportes_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Módulo de reportes");
+        }
     }
 }

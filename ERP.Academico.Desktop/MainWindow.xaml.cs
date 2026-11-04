@@ -8,18 +8,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using ERP.Academico.Desktop.Data;
+using ERP.Academico.Desktop.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Academico.Desktop
 {
-    public class Producto
-    {
-        public string Codigo { get; set; } = "";
-        public string Nombre { get; set; } = "";
-        public string Categoria { get; set; } = "";
-        public decimal Precio { get; set; }
-        public int Existencias { get; set; }
-    }
-
     public partial class MainWindow : Window
     {
         private readonly ObservableCollection<Producto> productos = new();
@@ -33,15 +27,52 @@ namespace ERP.Academico.Desktop
 
             TablaProductos.ItemsSource = productos;
 
-            vistaProductos = CollectionViewSource.GetDefaultView(
-                TablaProductos.ItemsSource);
-
+            vistaProductos = CollectionViewSource.GetDefaultView(productos);
             vistaProductos.Filter = FiltrarProducto;
+
+            try
+            {
+                using var db = new ErpDbContext();
+                db.Database.EnsureCreated();
+
+                CargarProductos();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo iniciar la base de datos.\n" + ex.Message,
+                    "Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
 
             ActualizarCantidad();
         }
 
-        private void MostrarPagina(string titulo, string descripcion, bool inventario)
+        private void CargarProductos()
+        {
+            using var db = new ErpDbContext();
+
+            var lista = db.Productos
+                .AsNoTracking()
+                .OrderBy(p => p.Nombre)
+                .ToList();
+
+            productos.Clear();
+
+            foreach (var producto in lista)
+            {
+                productos.Add(producto);
+            }
+
+            vistaProductos.Refresh();
+            ActualizarCantidad();
+        }
+
+        private void MostrarPagina(
+            string titulo,
+            string descripcion,
+            bool inventario)
         {
             TituloPagina.Text = titulo;
             DescripcionPagina.Text = descripcion;
@@ -106,7 +137,16 @@ namespace ERP.Academico.Desktop
                 string.IsNullOrWhiteSpace(nombre) ||
                 string.IsNullOrWhiteSpace(categoria))
             {
-                MessageBox.Show("Completa todos los campos del producto.");
+                MessageBox.Show("Completa todos los campos.");
+                return false;
+            }
+
+            if (codigo.Length > 30 ||
+                nombre.Length > 150 ||
+                categoria.Length > 80)
+            {
+                MessageBox.Show(
+                    "Revisa la longitud del código, nombre o categoría.");
                 return false;
             }
 
@@ -114,16 +154,22 @@ namespace ERP.Academico.Desktop
                 TxtPrecio.Text,
                 NumberStyles.Number,
                 CultureInfo.CurrentCulture,
-                out decimal precio) || precio < 0)
+                out decimal precio) ||
+                precio < 0 ||
+                precio > 999999999.99m ||
+                decimal.Round(precio, 2) != precio)
             {
-                MessageBox.Show("Escribe un precio válido.");
+                MessageBox.Show(
+                    "Escribe un precio válido, con máximo dos decimales.");
                 return false;
             }
 
-            if (!int.TryParse(TxtExistencias.Text, out int existencias)
-                || existencias < 0)
+            if (!int.TryParse(
+                TxtExistencias.Text,
+                out int existencias) ||
+                existencias < 0)
             {
-                MessageBox.Show("Escribe una cantidad válida de existencias.");
+                MessageBox.Show("Escribe una cantidad válida.");
                 return false;
             }
 
@@ -144,23 +190,35 @@ namespace ERP.Academico.Desktop
             if (!LeerFormulario(out Producto nuevo))
                 return;
 
-            bool existe = productos.Any(p =>
-                p.Codigo.Equals(
-                    nuevo.Codigo,
-                    StringComparison.OrdinalIgnoreCase));
-
-            if (existe)
+            try
             {
-                MessageBox.Show("Ya existe un producto con ese código.");
-                return;
+                using var db = new ErpDbContext();
+
+                bool existe = db.Productos.Any(p =>
+                    p.Codigo.ToUpper() == nuevo.Codigo.ToUpper());
+
+                if (existe)
+                {
+                    MessageBox.Show(
+                        "Ya existe un producto con ese código.");
+                    return;
+                }
+
+                nuevo.Codigo = nuevo.Codigo.ToUpperInvariant();
+
+                db.Productos.Add(nuevo);
+                db.SaveChanges();
+
+                CargarProductos();
+                LimpiarFormulario();
+
+                MessageBox.Show("Producto registrado correctamente.");
             }
-
-            productos.Add(nuevo);
-
-            ActualizarCantidad();
-            LimpiarFormulario();
-
-            MessageBox.Show("Producto registrado correctamente.");
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo guardar el producto.\n" + ex.Message);
+            }
         }
 
         private void BtnEditar_Click(object sender, RoutedEventArgs e)
@@ -174,39 +232,63 @@ namespace ERP.Academico.Desktop
             if (!LeerFormulario(out Producto datos))
                 return;
 
-            bool codigoRepetido = productos.Any(p =>
-                p != productoSeleccionado &&
-                p.Codigo.Equals(
-                    datos.Codigo,
-                    StringComparison.OrdinalIgnoreCase));
-
-            if (codigoRepetido)
+            try
             {
-                MessageBox.Show("Ese código ya pertenece a otro producto.");
-                return;
+                using var db = new ErpDbContext();
+
+                var producto = db.Productos.Find(
+                    productoSeleccionado.Id);
+
+                if (producto == null)
+                {
+                    MessageBox.Show("El producto ya no existe.");
+                    CargarProductos();
+                    LimpiarFormulario();
+                    return;
+                }
+
+                string codigo = datos.Codigo.ToUpperInvariant();
+
+                bool repetido = db.Productos.Any(p =>
+                    p.Id != producto.Id &&
+                    p.Codigo.ToUpper() == codigo);
+
+                if (repetido)
+                {
+                    MessageBox.Show(
+                        "Ese código ya pertenece a otro producto.");
+                    return;
+                }
+
+                producto.Codigo = codigo;
+                producto.Nombre = datos.Nombre;
+                producto.Categoria = datos.Categoria;
+                producto.Precio = datos.Precio;
+                producto.Existencias = datos.Existencias;
+
+                db.SaveChanges();
+
+                CargarProductos();
+                LimpiarFormulario();
+
+                MessageBox.Show("Producto actualizado correctamente.");
             }
-
-            productoSeleccionado.Codigo = datos.Codigo;
-            productoSeleccionado.Nombre = datos.Nombre;
-            productoSeleccionado.Categoria = datos.Categoria;
-            productoSeleccionado.Precio = datos.Precio;
-            productoSeleccionado.Existencias = datos.Existencias;
-
-            vistaProductos.Refresh();
-            LimpiarFormulario();
-
-            MessageBox.Show("Producto actualizado correctamente.");
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo actualizar el producto.\n" + ex.Message);
+            }
         }
 
         private void BtnEliminar_Click(object sender, RoutedEventArgs e)
         {
             if (productoSeleccionado == null)
             {
-                MessageBox.Show("Selecciona el producto que deseas eliminar.");
+                MessageBox.Show("Selecciona un producto para eliminar.");
                 return;
             }
 
-            MessageBoxResult respuesta = MessageBox.Show(
+            var respuesta = MessageBox.Show(
                 "¿Deseas eliminar el producto seleccionado?",
                 "Confirmar eliminación",
                 MessageBoxButton.YesNo,
@@ -215,19 +297,42 @@ namespace ERP.Academico.Desktop
             if (respuesta != MessageBoxResult.Yes)
                 return;
 
-            productos.Remove(productoSeleccionado);
+            try
+            {
+                using var db = new ErpDbContext();
 
-            ActualizarCantidad();
-            LimpiarFormulario();
+                var producto = db.Productos.Find(
+                    productoSeleccionado.Id);
 
-            MessageBox.Show("Producto eliminado correctamente.");
+                if (producto == null)
+                {
+                    MessageBox.Show("El producto ya no existe.");
+                    CargarProductos();
+                    LimpiarFormulario();
+                    return;
+                }
+
+                db.Productos.Remove(producto);
+                db.SaveChanges();
+
+                CargarProductos();
+                LimpiarFormulario();
+
+                MessageBox.Show("Producto eliminado correctamente.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo eliminar el producto.\n" + ex.Message);
+            }
         }
 
         private void TablaProductos_SelectionChanged(
             object sender,
             SelectionChangedEventArgs e)
         {
-            productoSeleccionado = TablaProductos.SelectedItem as Producto;
+            productoSeleccionado =
+                TablaProductos.SelectedItem as Producto;
 
             if (productoSeleccionado == null)
                 return;
@@ -235,9 +340,12 @@ namespace ERP.Academico.Desktop
             TxtCodigo.Text = productoSeleccionado.Codigo;
             TxtNombre.Text = productoSeleccionado.Nombre;
             TxtCategoria.Text = productoSeleccionado.Categoria;
+
             TxtPrecio.Text = productoSeleccionado.Precio.ToString(
                 CultureInfo.CurrentCulture);
-            TxtExistencias.Text = productoSeleccionado.Existencias.ToString();
+
+            TxtExistencias.Text =
+                productoSeleccionado.Existencias.ToString();
         }
 
         private void BtnLimpiar_Click(object sender, RoutedEventArgs e)
@@ -270,11 +378,14 @@ namespace ERP.Academico.Desktop
                 return true;
 
             return producto.Codigo.Contains(
-                       busqueda, StringComparison.OrdinalIgnoreCase)
+                       busqueda,
+                       StringComparison.OrdinalIgnoreCase)
                    || producto.Nombre.Contains(
-                       busqueda, StringComparison.OrdinalIgnoreCase)
+                       busqueda,
+                       StringComparison.OrdinalIgnoreCase)
                    || producto.Categoria.Contains(
-                       busqueda, StringComparison.OrdinalIgnoreCase);
+                       busqueda,
+                       StringComparison.OrdinalIgnoreCase);
         }
 
         private void TxtBuscar_TextChanged(
@@ -289,7 +400,9 @@ namespace ERP.Academico.Desktop
             int cantidad = productos.Count;
 
             TotalProductos.Text = cantidad.ToString();
-            LblCantidad.Text = $"{cantidad} productos registrados";
+
+            LblCantidad.Text =
+                $"{cantidad} productos registrados";
         }
     }
 }

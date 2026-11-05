@@ -12,6 +12,11 @@ namespace ERP.Academico.Desktop.Data
 
         public DbSet<Usuario> Usuarios => Set<Usuario>();
 
+        public DbSet<Venta> Ventas => Set<Venta>();
+
+        public DbSet<DetalleVenta> DetallesVenta =>
+            Set<DetalleVenta>();
+
         protected override void OnConfiguring(
             DbContextOptionsBuilder optionsBuilder)
         {
@@ -80,6 +85,49 @@ namespace ERP.Academico.Desktop.Data
                 entidad.Property(u => u.Rol)
                     .IsRequired()
                     .HasMaxLength(30);
+            });
+
+            modelBuilder.Entity<Venta>(entidad =>
+            {
+                entidad.ToTable("Ventas");
+
+                entidad.HasKey(v => v.Id);
+
+                entidad.Property(v => v.Fecha)
+                    .IsRequired();
+
+                entidad.Property(v => v.NombreCliente)
+                    .IsRequired()
+                    .HasMaxLength(150);
+
+                entidad.Property(v => v.Total)
+                    .HasConversion<double>();
+
+                entidad.HasMany(v => v.Detalles)
+                    .WithOne(d => d.Venta)
+                    .HasForeignKey(d => d.VentaId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<DetalleVenta>(entidad =>
+            {
+                entidad.ToTable("DetallesVenta");
+
+                entidad.HasKey(d => d.Id);
+
+                entidad.Property(d => d.NombreProducto)
+                    .IsRequired()
+                    .HasMaxLength(150);
+
+                entidad.Property(d => d.PrecioUnitario)
+                    .HasConversion<double>();
+
+                entidad.Property(d => d.Subtotal)
+                    .HasConversion<double>();
+
+                entidad.HasIndex(d => d.VentaId);
+
+                entidad.HasIndex(d => d.ProductoId);
             });
         }
     }

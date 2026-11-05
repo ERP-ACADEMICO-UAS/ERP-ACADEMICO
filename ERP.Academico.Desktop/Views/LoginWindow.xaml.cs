@@ -36,8 +36,7 @@ namespace ERP.Academico.Desktop.Views
             try
             {
                 Usuario? usuario = authService.IniciarSesion(
-                    nombreUsuario,
-                    contrasena);
+                    nombreUsuario, contrasena);
 
                 if (usuario == null)
                 {
@@ -48,7 +47,7 @@ namespace ERP.Academico.Desktop.Views
                     return;
                 }
 
-                var dashboard = new MainWindow();
+                var dashboard = new MainWindow(usuario);
 
                 Application.Current.ShutdownMode =
                     ShutdownMode.OnExplicitShutdown;

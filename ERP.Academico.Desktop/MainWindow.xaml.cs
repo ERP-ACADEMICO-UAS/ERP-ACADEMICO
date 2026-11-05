@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using ERP.Academico.Desktop.Data;
+using ERP.Academico.Desktop.Views;
 using ERP.Academico.Desktop.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,21 +21,34 @@ namespace ERP.Academico.Desktop
         private readonly ICollectionView vistaProductos;
 
         private Producto? productoSeleccionado;
+        private readonly Usuario usuarioActual;
 
-        public MainWindow()
+        public MainWindow(Usuario usuario)
         {
+            usuarioActual = usuario ??
+                throw new ArgumentNullException(nameof(usuario));
+
             InitializeComponent();
+
+            LblUsuarioConectado.Text = usuarioActual.Nombre;
+            LblRolConectado.Text = usuarioActual.Rol;
+
+            MenuUsuarios.Visibility =
+                usuarioActual.Rol == "Administrador"
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
 
             TablaProductos.ItemsSource = productos;
 
-            vistaProductos = CollectionViewSource.GetDefaultView(productos);
+            vistaProductos =
+                CollectionViewSource.GetDefaultView(productos);
+
             vistaProductos.Filter = FiltrarProducto;
 
             try
             {
                 using var db = new ErpDbContext();
                 db.Database.EnsureCreated();
-
                 CargarProductos();
             }
             catch (Exception ex)
@@ -87,14 +101,18 @@ namespace ERP.Academico.Desktop
 
             MenuInicio.Background = inventario
                 ? Brushes.Transparent
-                : new SolidColorBrush(Color.FromRgb(41, 74, 117));
+                : new SolidColorBrush(
+                    Color.FromRgb(41, 74, 117));
 
             MenuInventario.Background = inventario
-                ? new SolidColorBrush(Color.FromRgb(41, 74, 117))
+                ? new SolidColorBrush(
+                    Color.FromRgb(41, 74, 117))
                 : Brushes.Transparent;
         }
 
-        private void BtnInicio_Click(object sender, RoutedEventArgs e)
+        private void BtnInicio_Click(
+            object sender,
+            RoutedEventArgs e)
         {
             MostrarPagina(
                 "Panel principal",
@@ -102,7 +120,9 @@ namespace ERP.Academico.Desktop
                 false);
         }
 
-        private void BtnInventario_Click(object sender, RoutedEventArgs e)
+        private void BtnInventario_Click(
+            object sender,
+            RoutedEventArgs e)
         {
             MostrarPagina(
                 "Inventario",
@@ -110,19 +130,84 @@ namespace ERP.Academico.Desktop
                 true);
         }
 
-        private void BtnCompras_Click(object sender, RoutedEventArgs e)
+        private void BtnCompras_Click(
+            object sender,
+            RoutedEventArgs e)
         {
-            MessageBox.Show("El módulo de compras está en desarrollo.");
+            MessageBox.Show(
+                "El módulo de compras está en desarrollo.");
         }
 
-        private void BtnVentas_Click(object sender, RoutedEventArgs e)
+        private void BtnVentas_Click(
+            object sender,
+            RoutedEventArgs e)
         {
-            MessageBox.Show("El módulo de ventas está en desarrollo.");
+            MessageBox.Show(
+                "El módulo de ventas está en desarrollo.");
         }
 
-        private void BtnReportes_Click(object sender, RoutedEventArgs e)
+        private void BtnReportes_Click(
+            object sender,
+            RoutedEventArgs e)
         {
-            MessageBox.Show("El módulo de reportes está en desarrollo.");
+            MessageBox.Show(
+                "El módulo de reportes está en desarrollo.");
+        }
+
+        private void BtnUsuarios_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            try
+            {
+                using var db = new ErpDbContext();
+
+                var usuarioVigente = db.Usuarios
+                    .AsNoTracking()
+                    .FirstOrDefault(u =>
+                        u.Id == usuarioActual.Id);
+
+                if (usuarioVigente == null ||
+                    !usuarioVigente.Activo ||
+                    usuarioVigente.Rol != "Administrador")
+                {
+                    MessageBox.Show(
+                        "No tienes permisos para administrar usuarios.");
+                    return;
+                }
+
+                var ventana = new UsuariosWindow(usuarioVigente)
+                {
+                    Owner = this
+                };
+
+                ventana.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo abrir la administración de usuarios.\n" +
+                    ex.Message);
+            }
+        }
+
+        private void BtnCerrarSesion_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            var login = new LoginWindow();
+
+            Application.Current.ShutdownMode =
+                ShutdownMode.OnExplicitShutdown;
+
+            Application.Current.MainWindow = login;
+
+            login.Show();
+
+            Application.Current.ShutdownMode =
+                ShutdownMode.OnMainWindowClose;
+
+            Close();
         }
 
         private bool LeerFormulario(out Producto producto)
@@ -137,7 +222,8 @@ namespace ERP.Academico.Desktop
                 string.IsNullOrWhiteSpace(nombre) ||
                 string.IsNullOrWhiteSpace(categoria))
             {
-                MessageBox.Show("Completa todos los campos.");
+                MessageBox.Show(
+                    "Completa todos los campos.");
                 return false;
             }
 
@@ -169,7 +255,8 @@ namespace ERP.Academico.Desktop
                 out int existencias) ||
                 existencias < 0)
             {
-                MessageBox.Show("Escribe una cantidad válida.");
+                MessageBox.Show(
+                    "Escribe una cantidad válida.");
                 return false;
             }
 
@@ -185,7 +272,9 @@ namespace ERP.Academico.Desktop
             return true;
         }
 
-        private void BtnAgregar_Click(object sender, RoutedEventArgs e)
+        private void BtnAgregar_Click(
+            object sender,
+            RoutedEventArgs e)
         {
             if (!LeerFormulario(out Producto nuevo))
                 return;
@@ -195,7 +284,8 @@ namespace ERP.Academico.Desktop
                 using var db = new ErpDbContext();
 
                 bool existe = db.Productos.Any(p =>
-                    p.Codigo.ToUpper() == nuevo.Codigo.ToUpper());
+                    p.Codigo.ToUpper() ==
+                    nuevo.Codigo.ToUpper());
 
                 if (existe)
                 {
@@ -204,7 +294,8 @@ namespace ERP.Academico.Desktop
                     return;
                 }
 
-                nuevo.Codigo = nuevo.Codigo.ToUpperInvariant();
+                nuevo.Codigo =
+                    nuevo.Codigo.ToUpperInvariant();
 
                 db.Productos.Add(nuevo);
                 db.SaveChanges();
@@ -212,20 +303,25 @@ namespace ERP.Academico.Desktop
                 CargarProductos();
                 LimpiarFormulario();
 
-                MessageBox.Show("Producto registrado correctamente.");
+                MessageBox.Show(
+                    "Producto registrado correctamente.");
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "No se pudo guardar el producto.\n" + ex.Message);
+                    "No se pudo guardar el producto.\n" +
+                    ex.Message);
             }
         }
 
-        private void BtnEditar_Click(object sender, RoutedEventArgs e)
+        private void BtnEditar_Click(
+            object sender,
+            RoutedEventArgs e)
         {
             if (productoSeleccionado == null)
             {
-                MessageBox.Show("Selecciona un producto de la tabla.");
+                MessageBox.Show(
+                    "Selecciona un producto de la tabla.");
                 return;
             }
 
@@ -241,13 +337,16 @@ namespace ERP.Academico.Desktop
 
                 if (producto == null)
                 {
-                    MessageBox.Show("El producto ya no existe.");
+                    MessageBox.Show(
+                        "El producto ya no existe.");
+
                     CargarProductos();
                     LimpiarFormulario();
                     return;
                 }
 
-                string codigo = datos.Codigo.ToUpperInvariant();
+                string codigo =
+                    datos.Codigo.ToUpperInvariant();
 
                 bool repetido = db.Productos.Any(p =>
                     p.Id != producto.Id &&
@@ -271,20 +370,25 @@ namespace ERP.Academico.Desktop
                 CargarProductos();
                 LimpiarFormulario();
 
-                MessageBox.Show("Producto actualizado correctamente.");
+                MessageBox.Show(
+                    "Producto actualizado correctamente.");
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "No se pudo actualizar el producto.\n" + ex.Message);
+                    "No se pudo actualizar el producto.\n" +
+                    ex.Message);
             }
         }
 
-        private void BtnEliminar_Click(object sender, RoutedEventArgs e)
+        private void BtnEliminar_Click(
+            object sender,
+            RoutedEventArgs e)
         {
             if (productoSeleccionado == null)
             {
-                MessageBox.Show("Selecciona un producto para eliminar.");
+                MessageBox.Show(
+                    "Selecciona un producto para eliminar.");
                 return;
             }
 
@@ -306,7 +410,9 @@ namespace ERP.Academico.Desktop
 
                 if (producto == null)
                 {
-                    MessageBox.Show("El producto ya no existe.");
+                    MessageBox.Show(
+                        "El producto ya no existe.");
+
                     CargarProductos();
                     LimpiarFormulario();
                     return;
@@ -318,12 +424,14 @@ namespace ERP.Academico.Desktop
                 CargarProductos();
                 LimpiarFormulario();
 
-                MessageBox.Show("Producto eliminado correctamente.");
+                MessageBox.Show(
+                    "Producto eliminado correctamente.");
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "No se pudo eliminar el producto.\n" + ex.Message);
+                    "No se pudo eliminar el producto.\n" +
+                    ex.Message);
             }
         }
 
@@ -337,18 +445,26 @@ namespace ERP.Academico.Desktop
             if (productoSeleccionado == null)
                 return;
 
-            TxtCodigo.Text = productoSeleccionado.Codigo;
-            TxtNombre.Text = productoSeleccionado.Nombre;
-            TxtCategoria.Text = productoSeleccionado.Categoria;
+            TxtCodigo.Text =
+                productoSeleccionado.Codigo;
 
-            TxtPrecio.Text = productoSeleccionado.Precio.ToString(
-                CultureInfo.CurrentCulture);
+            TxtNombre.Text =
+                productoSeleccionado.Nombre;
+
+            TxtCategoria.Text =
+                productoSeleccionado.Categoria;
+
+            TxtPrecio.Text =
+                productoSeleccionado.Precio.ToString(
+                    CultureInfo.CurrentCulture);
 
             TxtExistencias.Text =
                 productoSeleccionado.Existencias.ToString();
         }
 
-        private void BtnLimpiar_Click(object sender, RoutedEventArgs e)
+        private void BtnLimpiar_Click(
+            object sender,
+            RoutedEventArgs e)
         {
             LimpiarFormulario();
         }

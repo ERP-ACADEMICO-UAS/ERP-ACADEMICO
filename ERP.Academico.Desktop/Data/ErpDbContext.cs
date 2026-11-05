@@ -10,7 +10,10 @@ namespace ERP.Academico.Desktop.Data
     {
         public DbSet<Producto> Productos => Set<Producto>();
 
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        public DbSet<Usuario> Usuarios => Set<Usuario>();
+
+        protected override void OnConfiguring(
+            DbContextOptionsBuilder optionsBuilder)
         {
             string carpeta = Path.Combine(
                 Environment.GetFolderPath(
@@ -19,13 +22,14 @@ namespace ERP.Academico.Desktop.Data
 
             Directory.CreateDirectory(carpeta);
 
-            string rutaBaseDatos = Path.Combine(
+            string ruta = Path.Combine(
                 carpeta, "erp_academico.db");
 
-            optionsBuilder.UseSqlite($"Data Source={rutaBaseDatos}");
+            optionsBuilder.UseSqlite($"Data Source={ruta}");
         }
 
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(
+            ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Producto>(entidad =>
             {
@@ -48,6 +52,34 @@ namespace ERP.Academico.Desktop.Data
 
                 entidad.Property(p => p.Precio)
                     .HasConversion<double>();
+            });
+
+            modelBuilder.Entity<Usuario>(entidad =>
+            {
+                entidad.ToTable("Usuarios");
+
+                entidad.HasKey(u => u.Id);
+
+                entidad.Property(u => u.Nombre)
+                    .IsRequired()
+                    .HasMaxLength(120);
+
+                entidad.Property(u => u.NombreUsuario)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entidad.HasIndex(u => u.NombreUsuario)
+                    .IsUnique();
+
+                entidad.Property(u => u.ContrasenaHash)
+                    .IsRequired();
+
+                entidad.Property(u => u.ContrasenaSalt)
+                    .IsRequired();
+
+                entidad.Property(u => u.Rol)
+                    .IsRequired()
+                    .HasMaxLength(30);
             });
         }
     }

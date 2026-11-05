@@ -49,12 +49,15 @@ namespace ERP.Academico.Desktop
             {
                 using var db = new ErpDbContext();
                 db.Database.EnsureCreated();
+
                 CargarProductos();
+                ActualizarDashboard();
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "No se pudo iniciar la base de datos.\n" + ex.Message,
+                    "No se pudo iniciar la base de datos.\n" +
+                    ex.Message,
                     "Error",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -81,6 +84,67 @@ namespace ERP.Academico.Desktop
 
             vistaProductos.Refresh();
             ActualizarCantidad();
+        }
+
+        private void ActualizarDashboard()
+        {
+            try
+            {
+                using var db = new ErpDbContext();
+
+                int cantidadProductos = db.Productos.Count();
+
+                TotalProductos.Text =
+                    cantidadProductos.ToString();
+
+                decimal totalVentas = db.Ventas
+                    .AsNoTracking()
+                    .Select(v => v.Total)
+                    .AsEnumerable()
+                    .Sum();
+
+                TotalVentas.Text = totalVentas.ToString(
+                    "C2",
+                    CultureInfo.CurrentCulture);
+
+                var ventasRecientes = db.Ventas
+                    .AsNoTracking()
+                    .OrderByDescending(v => v.Fecha)
+                    .ThenByDescending(v => v.Id)
+                    .Take(15)
+                    .ToList();
+
+                TablaActividad.ItemsSource = ventasRecientes;
+
+                bool hayVentas = ventasRecientes.Count > 0;
+
+                TablaActividad.Visibility = hayVentas
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+
+                LblSinActividad.Visibility = hayVentas
+                    ? Visibility.Collapsed
+                    : Visibility.Visible;
+            }
+            catch (Exception ex)
+            {
+                TotalVentas.Text = "Error";
+
+                TablaActividad.ItemsSource = null;
+                TablaActividad.Visibility = Visibility.Collapsed;
+
+                LblSinActividad.Text =
+                    "No se pudieron cargar las ventas.";
+
+                LblSinActividad.Visibility = Visibility.Visible;
+
+                MessageBox.Show(
+                    "No se pudo actualizar el panel principal.\n" +
+                    ex.Message,
+                    "Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         }
 
         private void MostrarPagina(
@@ -118,12 +182,16 @@ namespace ERP.Academico.Desktop
                 "Panel principal",
                 "Bienvenido al sistema ERP Académico",
                 false);
+
+            ActualizarDashboard();
         }
 
         private void BtnInventario_Click(
             object sender,
             RoutedEventArgs e)
         {
+            CargarProductos();
+
             MostrarPagina(
                 "Inventario",
                 "Administración de productos y existencias",
@@ -142,8 +210,27 @@ namespace ERP.Academico.Desktop
             object sender,
             RoutedEventArgs e)
         {
-            MessageBox.Show(
-                "El módulo de ventas está en desarrollo.");
+            try
+            {
+                var ventana = new VentasWindow(usuarioActual)
+                {
+                    Owner = this
+                };
+
+                ventana.ShowDialog();
+
+                CargarProductos();
+                ActualizarDashboard();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo abrir el módulo de ventas.\n" +
+                    ex.Message,
+                    "Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         }
 
         private void BtnReportes_Click(
@@ -302,6 +389,7 @@ namespace ERP.Academico.Desktop
 
                 CargarProductos();
                 LimpiarFormulario();
+                ActualizarDashboard();
 
                 MessageBox.Show(
                     "Producto registrado correctamente.");
@@ -369,6 +457,7 @@ namespace ERP.Academico.Desktop
 
                 CargarProductos();
                 LimpiarFormulario();
+                ActualizarDashboard();
 
                 MessageBox.Show(
                     "Producto actualizado correctamente.");
@@ -423,6 +512,7 @@ namespace ERP.Academico.Desktop
 
                 CargarProductos();
                 LimpiarFormulario();
+                ActualizarDashboard();
 
                 MessageBox.Show(
                     "Producto eliminado correctamente.");

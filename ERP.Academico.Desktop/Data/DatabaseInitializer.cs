@@ -1,4 +1,4 @@
-
+﻿
 using System;
 using System.Security.Cryptography;
 using ERP.Academico.Desktop.Models;
@@ -77,6 +77,19 @@ namespace ERP.Academico.Desktop.Data
                 CREATE INDEX IF NOT EXISTS
                 IX_DetallesVenta_ProductoId
                 ON DetallesVenta (ProductoId);
+                """);
+
+            // Clientes
+            db.Database.ExecuteSqlRaw("""
+                CREATE TABLE IF NOT EXISTS Clientes (
+                    Id INTEGER NOT NULL
+                        CONSTRAINT PK_Clientes
+                        PRIMARY KEY AUTOINCREMENT,
+                    Nombre TEXT NOT NULL,
+                    Telefono TEXT NULL,
+                    Correo TEXT NULL,
+                    Direccion TEXT NULL
+                );
                 """);
         }
 

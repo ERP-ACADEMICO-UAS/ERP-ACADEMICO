@@ -48,7 +48,7 @@ namespace ERP.Academico.Desktop
             try
             {
                 using var db = new ErpDbContext();
-                db.Database.EnsureCreated();
+                db.Database.Migrate();
 
                 CargarProductos();
                 ActualizarDashboard();

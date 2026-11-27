@@ -263,6 +263,32 @@ namespace ERP.Academico.Desktop
             }
         }
 
+            private void BtnProveedores_Click(
+                object sender,
+                RoutedEventArgs e)
+            {
+                try
+                {
+                    var ventana = new ProveedoresWindow()
+                    {
+                        Owner = this,
+                        WindowStartupLocation =
+                            WindowStartupLocation.CenterOwner
+                    };
+
+                    ventana.ShowDialog();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "No se pudo abrir el módulo de proveedores.\n" +
+                        ex.Message,
+                        "Error",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+                }
+            }
+
 private void BtnReportes_Click(
             object sender,
             RoutedEventArgs e)

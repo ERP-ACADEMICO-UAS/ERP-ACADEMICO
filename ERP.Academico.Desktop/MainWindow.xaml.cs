@@ -48,7 +48,7 @@ namespace ERP.Academico.Desktop
             try
             {
                 using var db = new ErpDbContext();
-                db.Database.EnsureCreated();
+                db.Database.Migrate();
 
                 CargarProductos();
                 ActualizarDashboard();
@@ -93,6 +93,8 @@ namespace ERP.Academico.Desktop
                 using var db = new ErpDbContext();
 
                 int cantidadProductos = db.Productos.Count();
+
+                TotalClientes.Text = db.Clientes.Count().ToString();
 
                 TotalProductos.Text =
                     cantidadProductos.ToString();
@@ -233,7 +235,35 @@ namespace ERP.Academico.Desktop
             }
         }
 
-        private void BtnReportes_Click(
+        private void BtnClientes_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            try
+            {
+                var ventana = new ClientesWindow()
+                {
+                    Owner = this,
+                    WindowStartupLocation =
+                        WindowStartupLocation.CenterOwner
+                };
+
+                ventana.ShowDialog();
+
+                ActualizarDashboard();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo abrir el módulo de clientes.\n" +
+                    ex.Message,
+                    "Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+private void BtnReportes_Click(
             object sender,
             RoutedEventArgs e)
         {
@@ -612,3 +642,4 @@ namespace ERP.Academico.Desktop
         }
     }
 }
+

@@ -1,4 +1,4 @@
-
+﻿
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -34,6 +34,17 @@ namespace ERP.Academico.Desktop.Views
             ActualizarTotal();
         }
 
+                private void BtnHistorial_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            var ventana = new HistorialVentasWindow
+            {
+                Owner = this
+            };
+
+            ventana.ShowDialog();
+        }
         private void CargarProductos()
         {
             var productos = ventaService.ObtenerProductos();
@@ -245,3 +256,4 @@ namespace ERP.Academico.Desktop.Views
         }
     }
 }
+

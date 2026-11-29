@@ -75,11 +75,13 @@
                 <TextBlock Text="Nombre del cliente"
                            Margin="0,0,0,6"/>
 
-                <TextBox x:Name="TxtCliente"
-                         Text="Público general"
-                         Height="36"
-                         Padding="10,6"
-                         Margin="0,0,0,8"/>
+                <ComboBox x:Name="CmbClientes"
+          DisplayMemberPath="Nombre"
+          SelectedValuePath="Id"
+          IsTextSearchEnabled="True"
+          Height="36"
+          Padding="10,6"
+          Margin="0,0,0,8"/>
 
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -228,5 +230,6 @@
         </Border>
     </Grid>
 </Window>
+
 
 

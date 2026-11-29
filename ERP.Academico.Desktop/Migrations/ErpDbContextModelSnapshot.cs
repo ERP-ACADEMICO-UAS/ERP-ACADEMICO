@@ -189,6 +189,9 @@ namespace ERP.Academico.Desktop.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ClienteId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("Fecha")
                         .HasColumnType("TEXT");
 
@@ -205,6 +208,8 @@ namespace ERP.Academico.Desktop.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ClienteId");
+
                     b.ToTable("Ventas", (string)null);
                 });
 
@@ -217,6 +222,16 @@ namespace ERP.Academico.Desktop.Migrations
                         .IsRequired();
 
                     b.Navigation("Venta");
+                });
+
+            modelBuilder.Entity("ERP.Academico.Desktop.Models.Venta", b =>
+                {
+                    b.HasOne("ERP.Academico.Desktop.Models.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Cliente");
                 });
 
             modelBuilder.Entity("ERP.Academico.Desktop.Models.Venta", b =>

@@ -1,4 +1,4 @@
-
+﻿
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,7 +35,8 @@ namespace ERP.Academico.Desktop.Services
         public int RegistrarVenta(
             int usuarioId,
             string nombreCliente,
-            List<DetalleVenta> productos)
+            List<DetalleVenta> productos,
+            int? clienteId = null)
         {
             if (usuarioId <= 0)
                 throw new Exception(
@@ -62,10 +63,23 @@ namespace ERP.Academico.Desktop.Services
                     throw new Exception(
                         "El usuario no está activo.");
 
-                var venta = new Venta
+                if (clienteId.HasValue)
+                {
+                    var clienteRegistrado = db.Clientes
+                        .Find(clienteId.Value);
+
+                    if (clienteRegistrado == null)
+                        throw new Exception(
+                            "El cliente seleccionado ya no existe.");
+
+                    nombreCliente = clienteRegistrado.Nombre;
+                }
+
+var venta = new Venta
                 {
                     Fecha = DateTime.Now,
                     UsuarioId = usuarioId,
+                    ClienteId = clienteId,
                     NombreCliente =
                         string.IsNullOrWhiteSpace(nombreCliente)
                         ? "Público general"
@@ -133,3 +147,4 @@ namespace ERP.Academico.Desktop.Services
         }
     }
 }
+

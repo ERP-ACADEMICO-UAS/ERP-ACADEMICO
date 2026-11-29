@@ -1,4 +1,4 @@
-
+﻿
 using System;
 using System.Collections.Generic;
 
@@ -12,6 +12,10 @@ namespace ERP.Academico.Desktop.Models
 
         public int UsuarioId { get; set; }
 
+        public int? ClienteId { get; set; }
+
+        public Cliente? Cliente { get; set; }
+
         public string NombreCliente { get; set; } =
             "Público general";
 
@@ -21,3 +25,4 @@ namespace ERP.Academico.Desktop.Models
             new();
     }
 }
+

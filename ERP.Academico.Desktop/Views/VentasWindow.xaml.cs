@@ -14,6 +14,7 @@ namespace ERP.Academico.Desktop.Views
     {
         private readonly Usuario usuarioActual;
         private readonly VentaService ventaService = new();
+        private readonly ClienteService clienteService = new();
 
         private readonly ObservableCollection<DetalleVenta>
             carrito = new();
@@ -29,6 +30,7 @@ namespace ERP.Academico.Desktop.Views
                 $"Vendedor: {usuarioActual.Nombre}";
 
             TablaDetalle.ItemsSource = carrito;
+            CargarClientes();
 
             CargarProductos();
             ActualizarTotal();
@@ -45,7 +47,21 @@ namespace ERP.Academico.Desktop.Views
 
             ventana.ShowDialog();
         }
-        private void CargarProductos()
+        private void CargarClientes()
+        {
+            var clientes = clienteService.Listar();
+
+            clientes.Insert(0, new Cliente
+            {
+                Id = 0,
+                Nombre = "Público general"
+            });
+
+            CmbClientes.ItemsSource = clientes;
+            CmbClientes.SelectedIndex = 0;
+        }
+
+private void CargarProductos()
         {
             var productos = ventaService.ObtenerProductos();
 
@@ -161,7 +177,7 @@ namespace ERP.Academico.Desktop.Views
             RoutedEventArgs e)
         {
             carrito.Clear();
-            TxtCliente.Text = "Público general";
+            CmbClientes.SelectedIndex = 0;
             TxtCantidad.Text = "1";
             ActualizarTotal();
         }
@@ -186,7 +202,13 @@ namespace ERP.Academico.Desktop.Views
                 return;
             }
 
-            string cliente = TxtCliente.Text.Trim();
+            var seleccionado = CmbClientes.SelectedItem as Cliente;
+
+            string cliente = seleccionado?.Nombre ?? "Público general";
+
+            int? clienteId = seleccionado != null && seleccionado.Id > 0
+                ? seleccionado.Id
+                : null;
 
             if (cliente.Length > 150)
             {
@@ -223,7 +245,8 @@ namespace ERP.Academico.Desktop.Views
                 int ventaId = ventaService.RegistrarVenta(
                     usuarioActual.Id,
                     cliente,
-                    detalles);
+                    detalles,
+                    clienteId);
 
                 MessageBox.Show(
                     $"Venta #{ventaId} registrada correctamente.\n" +
@@ -234,7 +257,7 @@ namespace ERP.Academico.Desktop.Views
                     MessageBoxImage.Information);
 
                 carrito.Clear();
-                TxtCliente.Text = "Público general";
+                CmbClientes.SelectedIndex = 0;
                 TxtCantidad.Text = "1";
 
                 CargarProductos();
@@ -256,4 +279,5 @@ namespace ERP.Academico.Desktop.Views
         }
     }
 }
+
 

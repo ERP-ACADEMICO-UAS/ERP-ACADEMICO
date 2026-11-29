@@ -1,4 +1,4 @@
-
+﻿
 using System;
 using System.IO;
 using ERP.Academico.Desktop.Models;
@@ -107,6 +107,11 @@ namespace ERP.Academico.Desktop.Data
                 entidad.Property(v => v.Total)
                     .HasConversion<double>();
 
+                entidad.HasOne(v => v.Cliente)
+                    .WithMany()
+                    .HasForeignKey(v => v.ClienteId)
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 entidad.HasMany(v => v.Detalles)
                     .WithOne(d => d.Venta)
                     .HasForeignKey(d => d.VentaId)
@@ -147,3 +152,4 @@ namespace ERP.Academico.Desktop.Data
         }
     }
 }
+

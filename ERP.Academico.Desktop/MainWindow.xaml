@@ -133,6 +133,10 @@
                             Style="{StaticResource MenuButton}"
                             Click="BtnCompras_Click"/>
 
+                    <Button Content="◈   Proveedores"
+                            Style="{StaticResource MenuButton}"
+                            Click="BtnProveedores_Click"/>
+                            
                     <Button Content="▣   Ventas"
                             Style="{StaticResource MenuButton}"
                             Click="BtnVentas_Click"/>

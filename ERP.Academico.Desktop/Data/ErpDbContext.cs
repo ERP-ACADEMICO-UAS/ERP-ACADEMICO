@@ -19,6 +19,8 @@ namespace ERP.Academico.Desktop.Data
 
         public DbSet<Cliente> Clientes => Set<Cliente>();
 
+        public DbSet<Proveedor> Proveedores => Set<Proveedor>();
+        
         protected override void OnConfiguring(
             DbContextOptionsBuilder optionsBuilder)
         {

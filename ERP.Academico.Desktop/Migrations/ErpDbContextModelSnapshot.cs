@@ -45,6 +45,63 @@ namespace ERP.Academico.Desktop.Migrations
                     b.ToTable("Clientes", (string)null);
                 });
 
+            modelBuilder.Entity("ERP.Academico.Desktop.Models.Compra", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProveedorId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Total")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProveedorId");
+
+                    b.ToTable("Compras", (string)null);
+                });
+
+            modelBuilder.Entity("ERP.Academico.Desktop.Models.DetalleCompra", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CompraId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NombreProducto")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("PrecioUnitario")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Subtotal")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompraId");
+
+                    b.HasIndex("ProductoId");
+
+                    b.ToTable("DetallesCompra", (string)null);
+                });
+
             modelBuilder.Entity("ERP.Academico.Desktop.Models.DetalleVenta", b =>
                 {
                     b.Property<int>("Id")
@@ -213,6 +270,28 @@ namespace ERP.Academico.Desktop.Migrations
                     b.ToTable("Ventas", (string)null);
                 });
 
+            modelBuilder.Entity("ERP.Academico.Desktop.Models.Compra", b =>
+                {
+                    b.HasOne("ERP.Academico.Desktop.Models.Proveedor", "Proveedor")
+                        .WithMany()
+                        .HasForeignKey("ProveedorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Proveedor");
+                });
+
+            modelBuilder.Entity("ERP.Academico.Desktop.Models.DetalleCompra", b =>
+                {
+                    b.HasOne("ERP.Academico.Desktop.Models.Compra", "Compra")
+                        .WithMany("Detalles")
+                        .HasForeignKey("CompraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Compra");
+                });
+
             modelBuilder.Entity("ERP.Academico.Desktop.Models.DetalleVenta", b =>
                 {
                     b.HasOne("ERP.Academico.Desktop.Models.Venta", "Venta")
@@ -232,6 +311,11 @@ namespace ERP.Academico.Desktop.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Cliente");
+                });
+
+            modelBuilder.Entity("ERP.Academico.Desktop.Models.Compra", b =>
+                {
+                    b.Navigation("Detalles");
                 });
 
             modelBuilder.Entity("ERP.Academico.Desktop.Models.Venta", b =>

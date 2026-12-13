@@ -92,12 +92,16 @@ namespace ERP.Academico.Desktop
             {
                 using var db = new ErpDbContext();
 
-                int cantidadProductos = db.Productos.Count();
-
-                TotalClientes.Text = db.Clientes.Count().ToString();
-
                 TotalProductos.Text =
-                    cantidadProductos.ToString();
+                    db.Productos.Count().ToString();
+
+                TotalClientes.Text =
+                    db.Clientes.Count().ToString();
+
+                TotalProveedores.Text =
+                    db.Proveedores.Count().ToString();
+
+                var cultura = CultureInfo.GetCultureInfo("es-MX");
 
                 decimal totalVentas = db.Ventas
                     .AsNoTracking()
@@ -105,51 +109,78 @@ namespace ERP.Academico.Desktop
                     .AsEnumerable()
                     .Sum();
 
-                TotalVentas.Text = totalVentas.ToString(
-                    "C2",
-                    CultureInfo.CurrentCulture);
+                decimal totalCompras = db.Compras
+                    .AsNoTracking()
+                    .Select(c => c.Total)
+                    .AsEnumerable()
+                    .Sum();
 
-                var ventasRecientes = db.Ventas
+                TotalVentas.Text =
+                    totalVentas.ToString("C2", cultura);
+
+                TotalCompras.Text =
+                    totalCompras.ToString("C2", cultura);
+
+                var ventas = db.Ventas
                     .AsNoTracking()
                     .OrderByDescending(v => v.Fecha)
                     .ThenByDescending(v => v.Id)
                     .Take(15)
+                    .ToList()
+                    .Select(v => new
+                    {
+                        Id = v.Id,
+                        Fecha = v.Fecha,
+                        Tipo = "Venta",
+                        NombreCliente = v.NombreCliente,
+                        Total = v.Total
+                    });
+
+                var compras = db.Compras
+                    .AsNoTracking()
+                    .Include(c => c.Proveedor)
+                    .OrderByDescending(c => c.Fecha)
+                    .ThenByDescending(c => c.Id)
+                    .Take(15)
+                    .ToList()
+                    .Select(c => new
+                    {
+                        Id = c.Id,
+                        Fecha = c.Fecha,
+                        Tipo = "Compra",
+                        NombreCliente =
+                            c.Proveedor?.Nombre ?? "Sin proveedor",
+                        Total = c.Total
+                    });
+
+                var actividad = ventas.Concat(compras)
+                    .OrderByDescending(a => a.Fecha)
+                    .ThenByDescending(a => a.Id)
+                    .Take(15)
                     .ToList();
 
-                TablaActividad.ItemsSource = ventasRecientes;
+                TablaActividad.ItemsSource = actividad;
 
-                bool hayVentas = ventasRecientes.Count > 0;
-
-                TablaActividad.Visibility = hayVentas
+                TablaActividad.Visibility = actividad.Count > 0
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
-                LblSinActividad.Visibility = hayVentas
-                    ? Visibility.Collapsed
-                    : Visibility.Visible;
+                LblSinActividad.Text =
+                    "Todavía no se han registrado operaciones.";
+
+                LblSinActividad.Visibility = actividad.Count == 0
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
             }
             catch (Exception ex)
             {
-                TotalVentas.Text = "Error";
-
-                TablaActividad.ItemsSource = null;
-                TablaActividad.Visibility = Visibility.Collapsed;
-
-                LblSinActividad.Text =
-                    "No se pudieron cargar las ventas.";
-
-                LblSinActividad.Visibility = Visibility.Visible;
-
                 MessageBox.Show(
                     "No se pudo actualizar el panel principal.\n" +
-                    ex.Message,
-                    "Error",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                    ex.Message);
             }
         }
 
-        private void MostrarPagina(
+private void MostrarPagina(
             string titulo,
             string descripcion,
             bool inventario)
@@ -298,6 +329,7 @@ namespace ERP.Academico.Desktop
                     };
 
                     ventana.ShowDialog();
+                    ActualizarDashboard();
                 }
                 catch (Exception ex)
                 {
@@ -314,8 +346,22 @@ private void BtnReportes_Click(
             object sender,
             RoutedEventArgs e)
         {
-            MessageBox.Show(
-                "El módulo de reportes está en desarrollo.");
+            try
+            {
+                var ventana = new ReportesWindow()
+                {
+                    Owner = this
+                };
+
+                ventana.ShowDialog();
+                ActualizarDashboard();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo abrir el módulo de reportes.\n" +
+                    ex.Message);
+            }
         }
 
         private void BtnUsuarios_Click(
@@ -689,4 +735,5 @@ private void BtnReportes_Click(
         }
     }
 }
+
 

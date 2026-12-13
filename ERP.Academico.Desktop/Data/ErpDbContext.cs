@@ -14,13 +14,16 @@ namespace ERP.Academico.Desktop.Data
 
         public DbSet<Venta> Ventas => Set<Venta>();
 
-        public DbSet<DetalleVenta> DetallesVenta =>
-            Set<DetalleVenta>();
+        public DbSet<DetalleVenta> DetallesVenta => Set<DetalleVenta>();
 
         public DbSet<Cliente> Clientes => Set<Cliente>();
 
         public DbSet<Proveedor> Proveedores => Set<Proveedor>();
         
+        public DbSet<Compra> Compras => Set<Compra>();
+
+        public DbSet<DetalleCompra> DetallesCompra => Set<DetalleCompra>();
+
         protected override void OnConfiguring(
             DbContextOptionsBuilder optionsBuilder)
         {
@@ -135,6 +138,47 @@ namespace ERP.Academico.Desktop.Data
                     .HasConversion<double>();
 
                 entidad.HasIndex(d => d.VentaId);
+
+                entidad.HasIndex(d => d.ProductoId);
+            });
+
+            modelBuilder.Entity<Compra>(entidad =>
+            {
+                entidad.ToTable("Compras");
+
+                entidad.HasKey(c => c.Id);
+
+                entidad.Property(c => c.Total)
+                    .HasConversion<double>();
+
+                entidad.HasOne(c => c.Proveedor)
+                    .WithMany()
+                    .HasForeignKey(c => c.ProveedorId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entidad.HasMany(c => c.Detalles)
+                    .WithOne(d => d.Compra)
+                    .HasForeignKey(d => d.CompraId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<DetalleCompra>(entidad =>
+            {
+                entidad.ToTable("DetallesCompra");
+
+                entidad.HasKey(d => d.Id);
+
+                entidad.Property(d => d.NombreProducto)
+                    .IsRequired()
+                    .HasMaxLength(150);
+
+                entidad.Property(d => d.PrecioUnitario)
+                    .HasConversion<double>();
+
+                entidad.Property(d => d.Subtotal)
+                    .HasConversion<double>();
+
+                entidad.HasIndex(d => d.CompraId);
 
                 entidad.HasIndex(d => d.ProductoId);
             });

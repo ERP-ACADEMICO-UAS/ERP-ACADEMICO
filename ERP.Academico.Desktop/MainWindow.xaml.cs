@@ -204,8 +204,29 @@ namespace ERP.Academico.Desktop
             object sender,
             RoutedEventArgs e)
         {
-            MessageBox.Show(
-                "El módulo de compras está en desarrollo.");
+            try
+            {
+                var ventana = new ComprasWindow()
+                {
+                    Owner = this,
+                    WindowStartupLocation =
+                        WindowStartupLocation.CenterOwner
+                };
+
+                ventana.ShowDialog();
+
+                CargarProductos();
+                ActualizarDashboard();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo abrir el módulo de compras.\n" +
+                    ex.Message,
+                    "Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         }
 
         private void BtnVentas_Click(
